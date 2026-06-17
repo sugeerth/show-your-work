@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>interpretabile</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg2: #11161f;
+    --panel: #151b25;
+    --panel2: #1b2230;
+    --line: #232a3a;
+    --text: #d7dde9;
+    --muted: #8a93a6;
+    --accent: #6cf2c1;
+    --accent2: #6aa9ff;
+    --warn: #ffb86b;
+    --bad: #ff7066;
+    --good: #6cf2c1;
+    --shadow: 0 8px 24px rgba(0,0,0,0.45);
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", Segoe UI, sans-serif;
+    font-size: 14px; line-height: 1.5; }
+  a { color: var(--accent2); }
+  code, pre, .mono { font-family: var(--mono); }
+  pre { white-space: pre-wrap; word-break: break-word; }
+  button { font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px;
+    cursor: pointer; transition: 120ms; }
+  button:hover { background: #232c3e; }
+  button.primary { background: var(--accent); color: #07140e; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #87ffd2; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--bg2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent2); }
+  textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.45; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 14px; }
+  summary { cursor: pointer; user-select: none; color: var(--muted); }
+  summary:hover { color: var(--text); }
+
+  header { padding: 16px 24px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 16px; background: var(--bg2); position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: 0.04em; font-weight: 600; }
+  header .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent); }
+  header .meta { color: var(--muted); font-size: 12px; }
+  header .spacer { flex: 1; }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 22px 24px 80px; }
+  section { margin-bottom: 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; box-shadow: var(--shadow); }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); }
+  .risk-low    { color: var(--good);  border-color: rgba(108,242,193,0.4); background: rgba(108,242,193,0.08); }
+  .risk-medium { color: var(--warn);  border-color: rgba(255,184,107,0.4); background: rgba(255,184,107,0.08); }
+  .risk-high   { color: var(--bad);   border-color: rgba(255,112,102,0.4); background: rgba(255,112,102,0.08); }
+
+  .answer { font-size: 18px; line-height: 1.55; padding: 14px 16px; background: var(--panel2);
+    border-radius: 10px; border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
+
+  .tokens { display: flex; gap: 10px; flex-wrap: wrap; }
+  .token-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; min-width: 140px; }
+  .token-card .tok { font-family: var(--mono); font-size: 14px; color: var(--accent);
+    word-break: break-all; }
+  .token-card .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .token-card .alts { margin-top: 8px; display: grid; gap: 3px; }
+  .alt { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
+    font-family: var(--mono); font-size: 11px; }
+  .alt .bar { height: 4px; background: linear-gradient(90deg, var(--accent2), transparent);
+    border-radius: 2px; }
+  .alt .name { display: flex; gap: 6px; align-items: center; }
+  .alt .pct { color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  tr:last-child td { border-bottom: none; }
+
+  .lens-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center;
+    padding: 2px 0; font-family: var(--mono); font-size: 12px; }
+  .lens-row .layer { color: var(--muted); }
+  .lens-row .name { color: var(--text); }
+  .lens-row .heat { height: 6px; border-radius: 3px; background: var(--line); position: relative; overflow: hidden; }
+  .lens-row .heat .fill { position: absolute; inset: 0; transform-origin: left;
+    background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .lens-row.match .name { color: var(--accent); }
+
+  .judge-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px; }
+  .judge-card .head { display: flex; justify-content: space-between; align-items: center; }
+  .judge-card .name { font-family: var(--mono); font-size: 12px; color: var(--accent2); }
+  .judge-card .scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+  .judge-card .score { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .judge-card .score b { color: var(--text); display: block; font-size: 14px; font-weight: 600; }
+  .judge-card .crit { font-size: 12px; color: var(--text); opacity: 0.85; }
+  .pill { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    background: rgba(255,255,255,0.06); color: var(--muted); }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .stat .value { font-family: var(--mono); font-size: 18px; margin-top: 4px; }
+
+  .decisions { display: grid; gap: 4px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .decisions div::before { content: "▸ "; color: var(--accent); }
+
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+    vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .err { color: var(--bad); border: 1px solid rgba(255,112,102,0.3); background: rgba(255,112,102,0.08);
+    padding: 10px 12px; border-radius: 8px; }
+
+  .kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid var(--line); background: var(--bg2); color: var(--muted); }
+
+  .options-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+  .options-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  @media (max-width: 700px) { .options-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="dot"></span>
+  <h1>interpretabile</h1>
+  <span class="meta" id="modelMeta">loading…</span>
+  <span class="spacer"></span>
+  <span class="meta">analyze: <span class="kbd">⌘ ⏎</span></span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>prompt</h2>
+    <textarea id="prompt" placeholder="Ask anything — the open-weight model behind this UI will answer, and every layer of how it got there will be exposed below."></textarea>
+    <details style="margin-top:10px">
+      <summary>options</summary>
+      <div class="options-grid">
+        <label>max new tokens
+          <input type="number" id="maxTokens" value="24" min="1" max="256">
+        </label>
+        <label>semantic samples
+          <input type="number" id="nSamples" value="4" min="2" max="16">
+        </label>
+        <label>hallucination probe
+          <select id="runHallucination">
+            <option value="">auto</option>
+            <option value="true">always</option>
+            <option value="false">skip</option>
+          </select>
+        </label>
+        <label>council
+          <select id="runCouncil">
+            <option value="true">on</option>
+            <option value="false">off</option>
+          </select>
+        </label>
+      </div>
+    </details>
+    <div style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+      <button class="primary" id="goBtn">analyze</button>
+      <span id="statusMsg" class="meta"></span>
+    </div>
+    <div id="errBox" style="margin-top:10px"></div>
+  </section>
+
+  <section id="resultBlock" hidden>
+
+    <section class="panel">
+      <h2>final answer · agentic synthesis</h2>
+      <div style="display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap;">
+        <div class="answer" id="answer" style="flex:1; min-width:260px;"></div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+          <span class="badge" id="riskBadge">—</span>
+          <span class="meta" id="modelLabel"></span>
+        </div>
+      </div>
+      <pre id="synthesis" style="margin-top:14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 12px; color: var(--text);"></pre>
+      <div class="decisions" id="decisions" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>token-by-token generation</h2>
+      <div class="tokens" id="tokens"></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>logit lens — last generated token</h2>
+        <div class="meta" id="lensMeta" style="margin-bottom:8px;"></div>
+        <div id="lens"></div>
+      </section>
+      <section class="panel">
+        <h2>top MLP neurons (direct logit attribution)</h2>
+        <div id="neurons"></div>
+      </section>
+      <section class="panel">
+        <h2>top attention heads (concentration)</h2>
+        <div id="heads"></div>
+      </section>
+      <section class="panel">
+        <h2>hallucination probe</h2>
+        <div id="hallucination"></div>
+      </section>
+      <section class="panel" style="grid-column: 1 / -1;">
+        <h2>council of judges</h2>
+        <div id="council"></div>
+      </section>
+      <section class="panel" style="grid-column: 1 / -1;">
+        <h2>training provenance</h2>
+        <div id="provenance"></div>
+      </section>
+    </div>
+
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (typeof n === "number" ? (n < 0.01 ? n.toExponential(1) : n.toFixed(3)) : String(n));
+
+async function loadInfo() {
+  try {
+    const r = await fetch("/info");
+    const j = await r.json();
+    const judges = Object.entries(j.judges_configured || {}).filter(([,v]) => v).map(([k]) => k);
+    const judgesTxt = judges.length ? `judges: ${judges.join(", ")}` : "judges: none configured";
+    $("modelMeta").textContent = `${j.model} · ${j.device} · ${judgesTxt}` +
+      (j.provenance_loaded ? " · provenance ✓" : "");
+  } catch (e) {
+    $("modelMeta").textContent = "(server not reachable)";
+  }
+}
+loadInfo();
+
+function setStatus(msg, spinner=false) {
+  $("statusMsg").innerHTML = (spinner ? '<span class="spinner"></span>' : '') + (msg || '');
+}
+function setError(msg) {
+  $("errBox").innerHTML = msg ? `<div class="err">${msg}</div>` : '';
+}
+
+function renderTokens(steps) {
+  $("tokens").innerHTML = steps.map(s => {
+    const alts = (s.top || []).map(([t, p]) => {
+      const pct = Math.max(0, Math.min(1, p));
+      return `<div class="alt">
+        <div class="name"><span class="pill">${escapeHtml(t)}</span><div class="bar" style="width:${(pct*100).toFixed(1)}%"></div></div>
+        <div class="pct">${(pct*100).toFixed(1)}%</div>
+      </div>`;
+    }).join("");
+    return `<div class="token-card">
+      <div class="tok">${escapeHtml(s.token)}</div>
+      <div class="meta">entropy ${fmt(s.entropy)}</div>
+      <div class="alts">${alts}</div>
+    </div>`;
+  }).join("") || '<div class="empty">no tokens generated</div>';
+}
+
+function renderLens(attribution, numLayers) {
+  const lens = attribution.lens_path || [];
+  const chosen = attribution.token;
+  $("lensMeta").innerHTML = `chosen token <span class="pill">${escapeHtml(chosen)}</span> · entropy ${fmt(attribution.entropy)} · crystallized at layer ${attribution.crystallized_at_layer ?? "—"}`;
+  $("lens").innerHTML = lens.map(row => {
+    const match = row.top === chosen;
+    const w = (row.p || 0) * 100;
+    return `<div class="lens-row ${match ? "match" : ""}">
+      <span class="layer">L${row.layer}</span>
+      <span class="name">${escapeHtml(row.top)}<span class="heat" style="display:inline-block;width:140px;margin-left:8px;vertical-align:middle"><span class="fill" style="transform:scaleX(${(row.p||0).toFixed(3)})"></span></span></span>
+      <span class="pct mono">${(w).toFixed(1)}%</span>
+    </div>`;
+  }).join("") || '<div class="empty">no lens data</div>';
+}
+
+function renderNeurons(neurons) {
+  if (!neurons || !neurons.length) return $("neurons").innerHTML = '<div class="empty">no neurons</div>';
+  $("neurons").innerHTML = `<table>
+    <tr><th>layer</th><th>neuron</th><th>activation</th><th>contribution</th></tr>
+    ${neurons.map(n => `<tr>
+      <td>L${n.layer}</td><td>${n.neuron}</td>
+      <td>${fmt(n.act)}</td>
+      <td style="color:${n.contrib > 0 ? 'var(--good)' : 'var(--bad)'}">${fmt(n.contrib)}</td>
+    </tr>`).join("")}
+  </table>`;
+}
+
+function renderHeads(heads) {
+  if (!heads || !heads.length) return $("heads").innerHTML = '<div class="empty">no heads</div>';
+  $("heads").innerHTML = `<table>
+    <tr><th>layer</th><th>head</th><th>concentration</th></tr>
+    ${heads.map(h => `<tr><td>L${h.layer}</td><td>H${h.head}</td><td>${fmt(h.concentration)}</td></tr>`).join("")}
+  </table>`;
+}
+
+function renderHallucination(h) {
+  if (!h) return $("hallucination").innerHTML = '<div class="empty">probe not run for this answer (high confidence + early crystallization)</div>';
+  const conf = h.confidence || {};
+  const sem = h.semantic_entropy || {};
+  const div = h.layer_divergence || {};
+  const samples = (sem.samples || []).slice(0, 4);
+  $("hallucination").innerHTML = `
+    <div class="stat-grid">
+      <div class="stat"><div class="label">composite</div><div class="value">${fmt(h.composite_score)}</div></div>
+      <div class="stat"><div class="label">avg top-prob</div><div class="value">${fmt(conf.avg_top_prob)}</div></div>
+      <div class="stat"><div class="label">semantic entropy</div><div class="value">${fmt(sem.normalized_entropy)}</div></div>
+    </div>
+    <div style="margin-top:12px; font-size:12px; color: var(--muted);">
+      ${(h.notes || []).map(n => `<div>• ${escapeHtml(n)}</div>`).join("")}
+    </div>
+    ${samples.length ? `<details style="margin-top:10px"><summary>${sem.n_samples} resamples · ${sem.n_meaning_clusters} meaning clusters (${sem.method})</summary>
+      <div style="margin-top:8px;">${samples.map(s => `<div class="mono" style="font-size:11px; padding:4px 0; border-bottom:1px solid var(--line);">${escapeHtml(s)}</div>`).join("")}</div>
+    </details>` : ""}
+  `;
+}
+
+function renderCouncil(c) {
+  if (!c) return $("council").innerHTML = '<div class="empty">council disabled for this run</div>';
+  const verdicts = c.verdicts || [];
+  const cons = c.consensus || {};
+  const dis = c.disagreement || {};
+  if (!verdicts.length) return $("council").innerHTML = '<div class="empty">no judges configured — set OPENROUTER_API_KEY / TOGETHER_API_KEY / HF_API_TOKEN / LOCAL_JUDGES in .env</div>';
+
+  const consensusCards = ["factuality","reasoning_quality","explanation_faithfulness","agreement"]
+    .map(k => `<div class="stat"><div class="label">${k.replace(/_/g," ")}</div><div class="value">${fmt(cons[k])}${dis[k]!==undefined?` <span class="meta" style="font-size:11px;">±${fmt(dis[k])}</span>`:""}</div></div>`).join("");
+
+  const fmEntries = Object.entries(c.failure_modes || {}).sort((a,b) => b[1]-a[1]);
+  const fmHtml = fmEntries.length ? `<div style="margin-top:10px; font-size:12px; color: var(--muted);">flagged: ${fmEntries.map(([k,v])=>`<span class="pill">${k} ×${v}</span>`).join(" ")}</div>` : "";
+
+  const judgeCards = verdicts.map(v => `
+    <div class="judge-card">
+      <div class="head">
+        <span class="name">${escapeHtml(v.judge)} <span class="pill">${v.backend}</span></span>
+      </div>
+      <div class="scores">
+        <div class="score">factuality<b>${fmt(v.factuality)}</b></div>
+        <div class="score">reasoning<b>${fmt(v.reasoning_quality)}</b></div>
+        <div class="score">faithfulness<b>${fmt(v.explanation_faithfulness)}</b></div>
+        <div class="score">confidence<b>${fmt(v.confidence)}</b></div>
+      </div>
+      <div class="crit">${escapeHtml(v.critique || "")}</div>
+      ${(v.failure_modes && v.failure_modes.length) ? `<div style="margin-top:6px;">${v.failure_modes.map(m=>`<span class="pill">${escapeHtml(m)}</span>`).join(" ")}</div>` : ""}
+    </div>
+  `).join("");
+
+  $("council").innerHTML = `<div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">${consensusCards}</div>${fmHtml}<div style="margin-top:14px;">${judgeCards}</div>`;
+}
+
+function renderProvenance(p) {
+  if (!p) return $("provenance").innerHTML = '<div class="empty">no provenance loaded — train via the Kaggle notebook and set INTERPRETABILE_PROVENANCE_PATH</div>';
+  const s = p.summary || {};
+  const bridged = p.bridged_neurons || [];
+  if (!bridged.length) {
+    return $("provenance").innerHTML = `<div class="meta">${s.n_events||0} training events tracked across ${(s.gpus||[]).length} GPU(s); none of the surfaced neurons matched a tracked parameter for this token.</div>`;
+  }
+  $("provenance").innerHTML = `<div class="meta" style="margin-bottom:10px;">${s.n_events||0} training events · GPUs ${JSON.stringify(s.gpus||[])} · ${(s.n_params_tracked||0)} parameters tracked</div>
+    ${bridged.map(b => {
+      const ev = (b.training_events.events || [])[0];
+      return `<div class="judge-card">
+        <div class="head"><span class="name">L${b.neuron.layer} · neuron ${b.neuron.neuron}</span><span class="pill">act ${fmt(b.neuron.act)}</span></div>
+        ${ev ? `<div class="mono" style="font-size:12px; margin-top:6px;">step ${ev.step} · gpu ${ev.gpu_rank} · loss ${fmt(ev.loss)} · batch ${ev.batch_hash?.slice(0,12)}</div>
+        <div class="meta">batch indices: ${(ev.batch_indices_sample||[]).join(", ")}…</div>` : ""}
+      </div>`;
+    }).join("")}`;
+}
+
+function escapeHtml(s) {
+  if (s == null) return "";
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+async function analyze() {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) { $("prompt").focus(); return; }
+  setError("");
+  setStatus("running pipeline (trace → attribute → halluc → council)…", true);
+  $("goBtn").disabled = true;
+  $("resultBlock").hidden = true;
+
+  const body = {
+    prompt,
+    max_new_tokens: parseInt($("maxTokens").value, 10) || 24,
+    semantic_n_samples: parseInt($("nSamples").value, 10) || 4,
+    run_council: $("runCouncil").value === "true",
+    run_hallucination: $("runHallucination").value === "" ? null : $("runHallucination").value === "true",
+  };
+
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/analyze", {
+      method: "POST",
+      headers: {"content-type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error(`HTTP ${r.status}: ${txt}`);
+    }
+    const data = await r.json();
+    const dt = ((performance.now() - t0) / 1000).toFixed(1);
+    setStatus(`${dt}s · ${data.trace?.n_generated ?? 0} tokens · ${data.trace?.model || ""}`);
+    render(data);
+  } catch (e) {
+    setStatus("");
+    setError("Request failed: " + escapeHtml(e.message || String(e)));
+  } finally {
+    $("goBtn").disabled = false;
+  }
+}
+
+function render(data) {
+  $("resultBlock").hidden = false;
+  $("answer").textContent = data.answer || "(empty)";
+  $("modelLabel").textContent = `${data.trace?.model || ""} · ${data.trace?.num_layers || "?"} layers`;
+  const risk = data.hallucination?.risk;
+  const badge = $("riskBadge");
+  if (risk) {
+    badge.textContent = `risk: ${risk}`;
+    badge.className = `badge risk-${risk}`;
+  } else {
+    badge.textContent = "risk: skipped";
+    badge.className = "badge";
+  }
+  $("synthesis").textContent = data.synthesis || "";
+  $("decisions").innerHTML = (data.agent_decisions || []).map(d => `<div>${escapeHtml(d)}</div>`).join("");
+  renderTokens(data.trace?.steps || []);
+  renderLens(data.attribution || {}, data.trace?.num_layers);
+  renderNeurons(data.attribution?.top_mlp_neurons || []);
+  renderHeads(data.attribution?.top_heads || []);
+  renderHallucination(data.hallucination);
+  renderCouncil(data.council);
+  renderProvenance(data.provenance);
+}
+
+$("goBtn").addEventListener("click", analyze);
+$("prompt").addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    analyze();
+  }
+});
+</script>
+</body>
+</html>

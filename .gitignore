@@ -1,0 +1,63 @@
+# secrets
+.env
+.env.*
+*.env
+credentials/
+*service-account*.json
+*.pem
+*.key
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+ENV/
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# node / web build
+node_modules/
+.next/
+dist/
+build/
+.build/
+.turbo/
+.vercel/
+
+# ML artifacts & datasets (too big for git; kept local)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.npz
+*.npy
+*.gguf
+*.onnx
+*.ckpt
+*.h5
+*.pkl
+*.joblib
+*.parquet
+*.tar.gz
+*.dylib
+*.so
+checkpoints/
+ckpt*/
+adapters/
+runs/
+outputs/
+wandb/
+mlruns/
+lora_output/
+cifar-10-batches-py/
+cifar-10-python/
+
+# os
+.DS_Store
+Thumbs.db
