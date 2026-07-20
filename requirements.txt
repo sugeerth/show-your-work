@@ -1,0 +1,5 @@
+langgraph>=0.3,<0.4
+langgraph-checkpoint>=2,<3
+pydantic>=2,<3
+# optional production backend:
+# anthropic>=0.40
