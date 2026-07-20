@@ -1,0 +1,14 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+# secrets
+.env
+service/.env
+# node
+node_modules/
+# os
+.DS_Store

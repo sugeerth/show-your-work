@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Glass-Box RAG — an observable Generative-AI RAG service</title>
+  <meta name="description" content="A Generative-AI RAG pipeline (vector DB + embeddings + generation) that emits per-response groundedness, helpfulness, and accuracy scores with citations back to retrieved chunks. Runs live in your browser." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232c5282'/><rect x='30' y='30' width='40' height='40' rx='8' fill='none' stroke='%2368d391' stroke-width='7'/></svg>" />
+</head>
+<body>
+  <header class="site">
+    <div class="site-inner">
+      <div class="logo"><span class="dot"></span> Glass-Box RAG</div>
+      <span class="spacer"></span>
+      <span class="badge" id="encoderBadge">encoder: <b>booting…</b></span>
+      <span class="badge" id="indexBadge">index: <b>—</b></span>
+      <span class="badge live">live · in-browser</span>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme">☾</button>
+      <a class="icon-btn" href="https://github.com/sugeerth/glass-box-rag" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <h1>A RAG pipeline you can <em>see</em> — and that grades itself.</h1>
+      <p class="sub">
+        Vector DB + embeddings + generation, with an <b>eval layer</b> on top: every answer ships a
+        per-response scorecard for <b>groundedness</b>, <b>helpfulness</b>, and <b>accuracy</b>, plus
+        <b>citations</b> back to the exact retrieved chunks. This page runs the whole pipeline live in your browser —
+        the <a href="https://github.com/sugeerth/glass-box-rag">service/</a> backend runs the same flow with real providers.
+      </p>
+      <div class="pill-row">
+        <span class="pill"><b>Embed 4</b> embeddings</span>
+        <span class="pill"><b>Rerank 4</b> reranking</span>
+        <span class="pill"><b>Grok 4.3 / Nemotron</b> generation</span>
+        <span class="pill"><b>xAI Voice</b> read-aloud</span>
+        <span class="pill">groundedness · helpfulness · accuracy</span>
+      </div>
+    </section>
+
+    <!-- QUERY -->
+    <div class="query-card">
+      <div class="query-row">
+        <input type="text" id="q" placeholder="Ask the knowledge base a question…" autocomplete="off" />
+        <button class="btn" id="askBtn" disabled>Ask</button>
+      </div>
+      <div class="chips" id="sampleChips"></div>
+      <div class="controls">
+        <label>chunk size <input type="range" id="chunkRange" min="25" max="90" step="5" /> <b id="chunkVal">55</b>w</label>
+        <label>top-k <input type="range" id="topkRange" min="1" max="6" step="1" /> <b id="topkVal">4</b></label>
+        <label><input type="checkbox" id="rerankToggle" /> reranker</label>
+        <button class="icon-btn" id="toggleCorpus">＋ use your own docs</button>
+      </div>
+    </div>
+
+    <!-- CORPUS EDITOR -->
+    <div class="stage hidden" id="corpusEditor">
+      <div class="stage-head"><span class="stage-num">＊</span><span class="stage-title">Knowledge base</span>
+        <span class="stage-sub">— one doc per block; start each with <code># Title</code></span></div>
+      <div class="stage-body">
+        <textarea class="corpus" id="corpusText" spellcheck="false"></textarea>
+        <div class="answer-actions">
+          <button class="btn" id="applyCorpus">Re-index</button>
+          <button class="btn secondary" id="resetCorpus">Reset to sample</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1 CHUNK -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">1</span><span class="stage-title">Ingest &amp; Chunk</span>
+        <span class="stage-sub">— split docs into overlapping, retrievable passages</span>
+        <span class="stage-tag" id="chunkStat">—</span></div>
+      <div class="stage-body"><div id="chunksOut"></div></div>
+    </div>
+
+    <!-- 2 EMBED / MAP -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">2</span><span class="stage-title">Embed &amp; Map</span>
+        <span class="stage-sub">— every chunk &amp; your query become vectors in one space</span></div>
+      <div class="stage-body">
+        <canvas id="mapCanvas"></canvas>
+        <div class="map-legend">
+          <span class="lg-query">query</span><span class="lg-hit">retrieved chunk</span><span class="lg-chunk">other chunk</span>
+        </div>
+        <div class="stage-sub" id="embedInfo" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- 3 RETRIEVE -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">3</span><span class="stage-title">Retrieve</span>
+        <span class="stage-sub">— nearest chunks by cosine similarity (first-stage recall)</span></div>
+      <div class="stage-body"><div id="retrieveOut"></div></div>
+    </div>
+
+    <!-- 4 RERANK -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">4</span><span class="stage-title">Rerank</span>
+        <span class="stage-sub">— a cross-encoder re-scores each (query, chunk) pair · <b>Cohere Rerank 4</b></span></div>
+      <div class="stage-body"><div id="rerankOut"></div></div>
+    </div>
+
+    <!-- 5 AUGMENT -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">5</span><span class="stage-title">Augment</span>
+        <span class="stage-sub">— the exact prompt sent to the generation model</span></div>
+      <div class="stage-body"><pre class="prompt" id="promptOut"></pre></div>
+    </div>
+
+    <!-- 6 GENERATE -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">6</span><span class="stage-title">Generate</span>
+        <span class="stage-sub">— grounded answer with inline citations</span></div>
+      <div class="stage-body">
+        <div class="answer-box" id="answerOut">—</div>
+        <div class="answer-actions">
+          <button class="btn secondary" id="readAloud">🔊 Read aloud</button>
+          <button class="btn secondary" id="copyPrompt">Copy prompt</button>
+          <button class="btn secondary" id="openChatGPT">Open in ChatGPT ↗</button>
+          <button class="btn secondary" id="openClaude">Open in Claude ↗</button>
+        </div>
+        <div class="stage-sub" style="margin:14px 0 6px">Cited sources</div>
+        <div id="answerSources"></div>
+      </div>
+    </div>
+
+    <!-- 7 EVAL -->
+    <div class="stage">
+      <div class="stage-head"><span class="stage-num">7</span><span class="stage-title">Evaluate</span>
+        <span class="stage-sub">— per-response scorecard, computed on-device</span></div>
+      <div class="stage-body"><div id="scorecardOut"></div></div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <section class="section">
+      <h2>How the service is built</h2>
+      <p class="lead">The browser demo above and the <code>service/</code> backend share one pipeline. Only the providers differ.</p>
+      <div class="arch">  query
+    │
+    ▼
+┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────────┐
+│  CHUNK      │──▶│  EMBED       │──▶│  VECTOR STORE │──▶│  RETRIEVE    │
+│ overlap win │   │ Cohere Embed4│   │ cosine / HNSW │   │ top-k recall │
+└─────────────┘   └──────────────┘   └───────────────┘   └──────┬───────┘
+                                                                 ▼
+┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────────┐
+│  EVAL       │◀──│  GENERATE    │◀──│  AUGMENT      │◀──│  RERANK      │
+│ grounded /  │   │ Grok 4.3 /   │   │ system+ctx+q  │   │ Cohere       │
+│ helpful /   │   │ Nemotron     │   │ + citations   │   │ Rerank 4     │
+│ accurate    │   └──────────────┘   └───────────────┘   └──────────────┘
+     │  emits per-response scorecard + citations back to retrieved chunks
+     ▼
+  response</div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card"><h3>Retrieve → Rerank (two stages)</h3><p>First stage is cheap, high-recall vector search (get ~8 candidates). Second stage is an expensive, high-precision <span class="k">cross-encoder</span> (<span class="k">Rerank 4</span>) that reads each (query, chunk) pair jointly and reorders — you can watch chunks jump ▲/▼ and get dropped in stage 4.</p></div>
+        <div class="card"><h3>Embeddings: bi-encoder</h3><p>Query and chunks are encoded <span class="k">independently</span> into one space (<span class="k">Embed 4</span>, multimodal: text/image). That's what makes it fast and cacheable — you embed the corpus once. The 2D map is a PCA projection of those vectors.</p></div>
+        <div class="card"><h3>The eval layer is the point</h3><p>Every response returns <span class="k">groundedness</span> (are claims supported by cited chunks?), <span class="k">helpfulness</span> (does it answer the question?), and <span class="k">accuracy</span> (vs. gold, else citation precision). This is the observability an interviewer assumes when you say "RAG."</p></div>
+        <div class="card"><h3>Keyless by default</h3><p>The demo uses in-browser <span class="k">MiniLM</span> + an extractive generator so anyone can try it. The service swaps in real providers behind one interface and falls back to local encoders when keys are absent — so CI runs offline.</p></div>
+      </div>
+    </section>
+
+    <!-- EVAL EXPLAINER -->
+    <section class="section">
+      <h2>The three metrics, precisely</h2>
+      <div class="grid2">
+        <div class="card"><h3>Groundedness / faithfulness</h3><p>For each sentence in the answer, measure support against the union of <span class="k">cited</span> chunks. In the demo that's token-overlap ≥ 50%; in the service it's an <span class="k">NLI entailment</span> model. Low groundedness = hallucination risk, even if the answer "sounds" right.</p></div>
+        <div class="card"><h3>Helpfulness</h3><p>Does the response actually address the question? Blends query-term coverage, presence of citations, and answer substance; a refusal ("I don't know") is scored lower unless the context genuinely lacks the answer.</p></div>
+        <div class="card"><h3>Accuracy</h3><p>When a <span class="k">gold</span> answer exists, token-F1 against it. Without gold, we fall back to <span class="k">citation precision</span>: did the model cite the strongest-retrieved chunks, or weak ones? Try the sample questions — those ship gold answers.</p></div>
+        <div class="card"><h3>Why separate them?</h3><p>They fail independently. An answer can be <span class="k">grounded but unhelpful</span> (quotes the wrong policy), or <span class="k">helpful but ungrounded</span> (right vibe, invented details). A single "quality" number hides exactly the failure you need to catch — the Goodhart trap.</p></div>
+      </div>
+    </section>
+
+    <!-- INTERVIEW -->
+    <section class="section">
+      <h2>Explaining this in an interview</h2>
+      <p class="lead">Talking points that map each on-screen stage to a real design decision.</p>
+
+      <details class="qa"><summary>Walk me through your RAG architecture.</summary>
+        <p>"Seven stages: chunk, embed, store, retrieve, rerank, augment, generate — then an eval layer wraps the response. I split retrieval into a cheap high-recall vector stage and an expensive high-precision reranker, because a bi-encoder is fast but coarse and a cross-encoder is accurate but can't scan the whole corpus. Every answer returns citations and a groundedness/helpfulness/accuracy scorecard, so quality is observable, not vibes."</p></details>
+
+      <details class="qa"><summary>How do you catch hallucinations?</summary>
+        <p>"Groundedness. I check each answer sentence for entailment against the <em>cited</em> chunks — not the whole corpus. If a sentence isn't supported, it's flagged. In the demo that's lexical overlap; in the service it's an NLI model. Crucially I keep it separate from helpfulness, because an answer can be perfectly grounded and still not answer the question."</p></details>
+
+      <details class="qa"><summary>Why rerank if retrieval already returns top-k?</summary>
+        <p>"Bi-encoder retrieval embeds query and chunk independently, so it misses interactions between them. The reranker (Rerank 4) is a cross-encoder that reads the pair together and re-scores — much more precise, but O(candidates) so you only run it on the ~8 the first stage surfaced. In stage 4 you can literally see chunks move up, down, and get dropped from the final context."</p></details>
+
+      <details class="qa"><summary>How would you evaluate the whole system offline?</summary>
+        <p>"A golden set of question/answer/relevant-chunk triples. Retrieval: recall@k and MRR. Generation: groundedness + accuracy (token-F1 / LLM-judge vs. gold). I gate deploys on these — if a prompt or model change drops groundedness, the eval fails the build. That's the CI-for-RAG story, and it's the same scorecard you see per-response here."</p></details>
+
+      <details class="qa"><summary>How does it scale to millions of documents?</summary>
+        <p>"Swap the flat cosine index for an ANN index (HNSW/IVF) — sub-linear search at a small recall cost. Embeddings are computed once and cached; only the reranker and generator are per-query. Chunking, embedding model, and top-k all become tunable knobs — which is exactly why they're sliders in the demo."</p></details>
+
+      <details class="qa"><summary>What are the failure modes and how do you monitor them?</summary>
+        <p>"Retrieval miss (right doc never surfaces → low recall), context dilution (too many chunks → generator loses the answer), and ungrounded generation. I monitor the per-response scores in aggregate; a drop in groundedness with stable retrieval points at the generator/prompt, while low recall points at chunking or the embedding model."</p></details>
+    </section>
+
+    <footer class="site">
+      <span>Glass-Box RAG — built by <a href="https://github.com/sugeerth">@sugeerth</a>. Runs entirely client-side; no data leaves your browser.</span>
+      <span><a href="https://github.com/sugeerth/glass-box-rag">Source &amp; service backend →</a></span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
