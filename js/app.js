@@ -257,7 +257,7 @@ function renderScorecard(scores, hasGold) {
       Per-sentence grounding: ${scores.details.perSentence.map((s) =>
         `<code style="color:${s.supported ? "var(--accent)" : "var(--bad)"}">${s.supported ? "✓" : "✗"} ${pct(s.support)}%</code>`).join(" ")}
       &nbsp;·&nbsp; query-term coverage <code>${pct(scores.details.coverage)}%</code>.
-      These are computed on-device by the same logic the <b>service/</b> eval module runs (there backed by an NLI faithfulness model).
+      These are computed on-device by the same logic the <b>service/</b> eval module runs — per-sentence content-token overlap against the cited chunks, in both.
     </div>`;
 }
 

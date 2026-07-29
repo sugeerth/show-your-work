@@ -184,13 +184,14 @@ curl -s localhost:8000/query -H 'content-type: application/json' -d '{
 | `js/embeddings.js` | demo encoder: MiniLM via CDN when reachable, hashed-lexical otherwise |
 | `index.html`, `js/app.js` | the live demo: renders all seven stages, ending in the scorecard |
 | `test/`, `service/test_pipeline.py` | Node and pytest suites, both fully offline |
+| `.github/workflows/tests.yml` | runs both suites keyless on every push and PR |
 | `.github/workflows/pages.yml` | builds and deploys the demo to GitHub Pages on push to `main` |
 
 ---
 
 ## Limitations / what this is not
 
-- **The keyless scorers are lexical, not semantic.** Groundedness is token overlap against cited
+- **The scorers are lexical, not semantic — with or without keys.** Groundedness is token overlap against cited
   chunks, not NLI entailment. It catches invented specifics; it will not catch a fluent paraphrase that
   reuses the source vocabulary while reversing the meaning.
 - **The default retriever is a flat cosine scan** over a hashed bag-of-words vector — honest and

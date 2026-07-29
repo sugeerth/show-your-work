@@ -357,7 +357,7 @@ function tokenF1(aTokens, bTokens) {
  * groundedness — are the answer's claims supported by the cited context?
  *   For each answer sentence, measure token overlap against the union of cited
  *   chunks; a sentence is "supported" if overlap >= threshold. This is a
- *   lexical proxy for the NLI-based faithfulness check a real eval service runs.
+ *   lexical proxy for faithfulness; `service/rag_core.py` applies the same rule.
  * helpfulness — does the answer address the question, with citations & substance?
  * accuracy   — vs a gold answer when available (token-F1); otherwise citation
  *   precision (fraction of cited chunks that were actually top-ranked).

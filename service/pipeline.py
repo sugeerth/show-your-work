@@ -40,7 +40,6 @@ class RAGPipeline:
         if use_rerank and self.providers.reranker:
             docs = [c.chunk.text for c in candidates]
             reranked = self.providers.reranker.rerank(question, docs, top_k)
-            idx_by_pool = {c.index: c for c in candidates}
             final = []
             for pool_i, rscore in reranked:
                 hit = candidates[pool_i]
