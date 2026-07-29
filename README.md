@@ -184,7 +184,7 @@ curl -s localhost:8000/query -H 'content-type: application/json' -d '{
 | `js/embeddings.js` | demo encoder: MiniLM via CDN when reachable, hashed-lexical otherwise |
 | `index.html`, `js/app.js` | the live demo: renders all seven stages, ending in the scorecard |
 | `test/`, `service/test_pipeline.py` | Node and pytest suites, both fully offline |
-| `.github/workflows/tests.yml` | runs both suites keyless on every push and PR |
+| `.github/workflows/tests.yml` | runs both suites keyless on push to `main` and on every PR |
 | `.github/workflows/pages.yml` | builds and deploys the demo to GitHub Pages on push to `main` |
 
 ---
