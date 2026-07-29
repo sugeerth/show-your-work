@@ -25,7 +25,6 @@ from typing import Any
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
-from pydantic import ValidationError
 
 from .llm import LLM, get_llm
 from .policy import Policy
@@ -116,7 +115,7 @@ def build_graph(deps: Deps):
             result = tools.get(name).run(args)
             act = {"type": "tool", "tool": name, "args": args, "result": result}
             detail = f"{name}({args}) → {result}"
-        except (ValidationError, Exception) as exc:  # noqa: BLE001 - surfaced to model
+        except Exception as exc:  # noqa: BLE001 - surfaced to model
             act = {"type": "tool", "tool": name, "args": args,
                    "is_error": True, "error": str(exc)}
             detail = f"{name} failed: {exc}"
@@ -158,12 +157,19 @@ def build_graph(deps: Deps):
     def supervisor(state: AgentState) -> dict[str, Any]:
         """Deliberately-costlier multi-agent path; records the coordination tax."""
         subtasks = llm.decompose(state["task"])
-        all_ev: list[dict[str, Any]] = []
+        best: dict[str, dict[str, Any]] = {}
         specialist_calls = 0
         for st in subtasks:
             hits = rag.search(st)          # each specialist retrieves independently
             specialist_calls += 1          # + would be a full LLM call in prod
-            all_ev.extend(hits[:1])
+            for h in hits[:1]:
+                # specialists retrieve independently, so the same doc can come
+                # back more than once — keep its best-scoring copy
+                prev = best.get(h["source"])
+                if prev is None or h["rerank_score"] > prev["rerank_score"]:
+                    best[h["source"]] = h
+        # merged evidence is presented in rerank order, like the single-agent path
+        all_ev = sorted(best.values(), key=lambda e: e["rerank_score"], reverse=True)
         # single-agent baseline is 1 retrieval + 1 answer; multi is N + synth
         tax = {
             "specialists": len(subtasks),

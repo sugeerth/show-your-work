@@ -5,7 +5,7 @@ protocol below. That keeps the whole system:
 
 * **offline & deterministic** by default (``FakeLLM``) so tests and demos run
   with no API key and no network, and
-* **production-ready** via ``AnthropicLLM`` (Claude ``claude-opus-4-8``) when
+* **swappable to a real model** via ``AnthropicLLM`` (Claude ``claude-opus-4-8``) when
   you set ``ANTHROPIC_API_KEY`` and pass ``backend="anthropic"``.
 
 Both backends expose the same four capabilities the graph needs: ``plan``,

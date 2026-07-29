@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "glassbox-agent"
 version = "0.1.0"
-description = "Production-grade LangGraph agent: single-strong-agent-by-default orchestration, retrieve-then-rerank RAG, structured tool calls, glass-box tracing, and HITL escalation."
+description = "Offline-deterministic LangGraph agent: single-strong-agent-by-default orchestration, retrieve-then-rerank RAG, structured tool calls, glass-box tracing, and HITL escalation."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

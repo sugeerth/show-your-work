@@ -1,4 +1,4 @@
-"""glassbox_agent — a production-grade LangGraph agent.
+"""glassbox_agent — an offline-deterministic LangGraph agent.
 
 Single strong agent by default, with retrieve-then-rerank RAG, schema-constrained
 tool calls, a glass-box trace + scorecard, human-in-the-loop escalation, and a
