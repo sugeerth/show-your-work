@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Client-side glass-box RAG demo — shares its pipeline with the service/ backend.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "license": "MIT"
 }
