@@ -1,8 +1,7 @@
-name: Deploy to GitHub Pages
+name: Deploy rag demo to GitHub Pages
 
+# Manual only: enable Pages (source: GitHub Actions) in the repo settings first.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +24,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: rag
       - id: deployment
         uses: actions/deploy-pages@v4
