@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glassbox-agent"
+version = "0.1.0"
+description = "Offline-deterministic LangGraph agent: single-strong-agent-by-default orchestration, retrieve-then-rerank RAG, structured tool calls, glass-box tracing, and HITL escalation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sugeerth Murugesan", email = "sugeerthmuru@gmail.com" }]
+keywords = ["langgraph", "agents", "rag", "reranking", "human-in-the-loop", "multi-agent", "llm"]
+dependencies = [
+    "langgraph>=0.3,<0.4",
+    "langgraph-checkpoint>=2,<3",
+    "pydantic>=2,<3",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+glassbox-agent = "glassbox_agent.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
