@@ -58,7 +58,10 @@ global.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }),
   open() {}, speechSynthesis: { cancel() {}, speak() {} } };
 global.matchMedia = global.window.matchMedia;
 global.getComputedStyle = () => ({ getPropertyValue: () => "#888888" });
-global.navigator = { clipboard: { writeText() {} } };
+// Node 21+ defines navigator as a getter-only global, so assign via defineProperty.
+Object.defineProperty(globalThis, "navigator", {
+  value: { clipboard: { writeText() {} } }, configurable: true, writable: true,
+});
 global.SpeechSynthesisUtterance = function () {};
 
 const errors = [];
