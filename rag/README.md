@@ -26,8 +26,8 @@ Runs **fully offline with zero API keys**. The default providers are a local has
 an extractive generator, so nothing phones home and CI is deterministic.
 
 ```bash
-git clone https://github.com/sugeerth/glass-box-rag.git
-cd glass-box-rag/service
+git clone https://github.com/sugeerth/show-your-work.git
+cd show-your-work/rag/service
 python3 -m pip install -r requirements.txt
 python3 -m uvicorn app:app --port 8000        # http://localhost:8000/docs
 ```
@@ -184,8 +184,8 @@ curl -s localhost:8000/query -H 'content-type: application/json' -d '{
 | `js/embeddings.js` | demo encoder: MiniLM via CDN when reachable, hashed-lexical otherwise |
 | `index.html`, `js/app.js` | the live demo: renders all seven stages, ending in the scorecard |
 | `test/`, `service/test_pipeline.py` | Node and pytest suites, both fully offline |
-| `.github/workflows/tests.yml` | runs both suites keyless on push to `main` and on every PR |
-| `.github/workflows/pages.yml` | builds and deploys the demo to GitHub Pages on push to `main` |
+| `../.github/workflows/ci.yml` | runs both suites keyless on push to `main` and on every PR |
+| `../.github/workflows/pages.yml` | deploys the demo to GitHub Pages when run manually |
 
 ---
 

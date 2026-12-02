@@ -2,7 +2,7 @@
 
 **An AI agent that shows its work: every answer ships with the evidence it used, the tools it called, and a score for how well it was grounded.**
 
-[![ci](https://github.com/sugeerth/langgraph-glassbox-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/sugeerth/langgraph-glassbox-agent/actions/workflows/ci.yml)
+[![ci](https://github.com/sugeerth/show-your-work/actions/workflows/ci.yml/badge.svg)](https://github.com/sugeerth/show-your-work/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
 ![langgraph](https://img.shields.io/badge/LangGraph-0.3.x-orange)
 ![offline](https://img.shields.io/badge/runs%20offline-no%20API%20key-lightgrey)
@@ -17,8 +17,8 @@
 Runs fully offline. No API key, no network, no vector database.
 
 ```bash
-git clone https://github.com/sugeerth/langgraph-glassbox-agent.git
-cd langgraph-glassbox-agent
+git clone https://github.com/sugeerth/show-your-work.git
+cd show-your-work/agent
 python3 -m pip install -r requirements.txt
 
 # four scenarios: RAG, tool use, human-in-the-loop, multi-agent
