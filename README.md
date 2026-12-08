@@ -12,6 +12,12 @@ an answer you cannot inspect is an answer you cannot debug.
 Each folder is self-contained: its own README, dependencies and tests. Nothing is shared between
 them at import level.
 
+## Try it in Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sugeerth/show-your-work/blob/main/examples/quickstart.ipynb)
+
+[`examples/quickstart.ipynb`](examples/quickstart.ipynb) runs the `rag` pipeline and the `agent` demo on a free Colab CPU in about a minute, with no API key.
+
 ## Run the tests
 
 ```bash
